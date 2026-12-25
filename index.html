@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шар желаний</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Lobster&family=Nunito:wght@400;800&display=swap');
+:root{color-scheme:dark;--bg:#140a2e;--mid:#3b1d6e;--violet:#9d6bff;--lilac:#d9c2ff;--pink:#ff8fe3}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 30%,var(--mid),var(--bg) 70%);color:var(--lilac);font-family:Nunito,sans-serif;text-align:center;padding:16px}
+h1{font:clamp(32px,9vw,52px) Lobster,cursive;margin:8px 0;text-shadow:0 0 20px var(--violet)}
+main{position:relative;z-index:1;max-width:520px;margin:auto}
+#globe{width:min(100%,360px);cursor:pointer;border-radius:50%;box-shadow:0 0 50px var(--violet)}
+.base{width:220px;max-width:70%;height:34px;margin:-10px auto 16px;position:relative;border-radius:8px 8px 18px 18px;background:linear-gradient(#7d4ce0,#2b1456)}
+#timer{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+.ring{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(var(--bg) 60%,transparent 62%),conic-gradient(var(--pink) calc(var(--p,0)*1%),#ffffff1c 0)}
+.ring b{display:block;font-size:clamp(18px,6vw,30px);color:#fff}
+.ring small{font-size:11px}
+input,button{font:inherit;border-radius:30px;border:2px solid var(--violet);padding:10px 16px}
+input{background:#0004;color:#fff;width:100%;margin-bottom:8px}
+button{background:var(--violet);color:#fff;font-weight:800;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pink)}
+#msg{min-height:48px;color:var(--pink)}
+.star{position:fixed;background:none;border:0;padding:6px;font-size:22px;color:#fff;text-shadow:0 0 12px var(--pink);animation:fly 2s ease-out}
+@keyframes fly{from{top:90%;left:50%;opacity:0}}
+#fw{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+</style>
+</head>
+<body>
+<canvas id="fw"></canvas>
+<div id="sky"></div>
+<main>
+  <h1 id="title">До чуда осталось</h1>
+  <canvas id="globe" width="360" height="360" tabindex="0" aria-label="Снежный шар, нажми, чтобы встряхнуть"></canvas>
+  <div class="base"></div>
+  <div>Нажми на шар, чтобы встряхнуть его</div>
+  <div id="timer"></div>
+  <input id="wish" maxlength="80" placeholder="Напиши своё желание">
+  <button id="send">Отправить на небо</button>
+  <button id="test">Репетиция полуночи</button>
+  <p id="msg" aria-live="polite">Каждое желание станет звездой. Нажми на звезду, чтобы прочитать.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// Таймер
+const year = new Date().getFullYear() + 1;
+let target = new Date(year, 0, 1).getTime(), done = false;
+const names = ['дней', 'часов', 'минут', 'секунд'], max = [365, 24, 60, 60];
+$('timer').innerHTML = names.map(n => `<div class="ring"><div><b>0</b><small>${n}</small></div></div>`).join('');
+const rings = document.querySelectorAll('.ring');
+function tick() {
+  const s = Math.max(0, Math.ceil((target - Date.now()) / 1000));
+  [s / 86400, s / 3600 % 24, s / 60 % 60, s % 60].forEach((v, i) => {
+    v = Math.floor(v);
+    rings[i].querySelector('b').textContent = v;
+    rings[i].style.setProperty('--p', v / max[i] * 100);
+  });
+  if (!s && !done) {
+    done = true;
+    $('title').textContent = `С Новым ${year} годом!`;
+    shake();
+    for (let i = 0; i < 40; i++) setTimeout(boom, i * 300);
+  }
+}
+
+// Снежный шар
+const c = $('globe').getContext('2d');
+const snow = Array.from({length: 600}, () => ({x: rnd(60, 300), y: rnd(60, 300), vx: 0, vy: 0, r: rnd(1, 3)}));
+function shake() {
+  snow.forEach(p => { p.vx = rnd(-7, 7); p.vy = rnd(-9, 3); });
+}
+function dot(x, y, r, color) {
+  c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+}
+function shape(color, ...pts) {
+  c.fillStyle = color; c.beginPath();
+  pts.forEach(([x, y]) => c.lineTo(x, y)); c.fill();
+}
+function draw(t) {
+  const g = c.createLinearGradient(0, 0, 0, 360);
+  g.addColorStop(0, '#1b0c45'); g.addColorStop(1, '#8a55d6');
+  c.fillStyle = g; c.fillRect(0, 0, 360, 360);
+  dot(95, 85, 28, '#f3e8ff'); dot(107, 77, 25, '#2b1560');      // месяц
+  dot(180, 440, 180, '#e9dcff');                                // сугроб
+  c.fillStyle = '#4a2380'; c.fillRect(75, 220, 90, 65);         // дом
+  shape('#2e1259', [65, 222], [120, 175], [175, 222]);
+  c.fillStyle = '#ffd6fa'; c.fillRect(90, 237, 22, 22); c.fillRect(130, 245, 20, 40);
+  [[140, 70], [180, 58], [220, 45]].forEach(([y, w]) =>         // ёлка
+    shape('#5b2ca0', [245 - w, y + 135], [245, y], [245 + w, y + 135]));
+  for (let i = 0; i < 12; i++)
+    dot(245 + Math.sin(i * 2.4) * (8 + i * 3), 165 + i * 9, 4,
+        `hsl(${270 + i * 12} 100% ${70 + 20 * Math.sin(t / 300 + i)}%)`);
+  snow.forEach(p => {
+    p.vx *= .96; p.vy = p.vy * .96 + .03;
+    p.x += p.vx + Math.sin(t / 700 + p.r * 9) * .2; p.y += p.vy;
+    const dx = p.x - 180, dy = p.y - 180, d = Math.hypot(dx, dy);
+    if (d > 176) { p.x = 180 + dx / d * 175; p.y = 180 + dy / d * 175; p.vx *= -.5; p.vy *= .3; }
+    if (p.y > 300 && Math.random() < .006) { p.y = rnd(30, 80); p.x = rnd(90, 270); }
+    dot(p.x, p.y, p.r, '#fff');
+  });
+}
+$('globe').onclick = shake;
+$('globe').onkeydown = e => { if (e.key === 'Enter') shake(); };
+
+// Желания
+let wishes = [];
+try { wishes = JSON.parse(localStorage.getItem('wishes')) || []; } catch (e) {}
+function addStar(w) {
+  const b = document.createElement('button');
+  b.className = 'star'; b.textContent = '✦';
+  b.style.left = (Math.random() < .5 ? rnd(1, 12) : rnd(85, 93)) + '%';
+  b.style.top = rnd(3, 85) + '%';
+  b.setAttribute('aria-label', 'Желание');
+  b.style.zIndex = 3;
+  b.onclick = () => $('msg').textContent = '✨ ' + w;
+  $('sky').append(b);
+}
+wishes.forEach(addStar);
+$('send').onclick = () => {
+  const w = $('wish').value.trim();
+  if (!w) { $('msg').textContent = 'Сначала напиши желание'; return; }
+  wishes.push(w);
+  try { localStorage.setItem('wishes', JSON.stringify(wishes)); } catch (e) {}
+  addStar(w); $('wish').value = '';
+  $('msg').textContent = 'Желание улетело на небо!';
+};
+$('test').onclick = () => { target = Date.now() + 5000; done = false; $('title').textContent = 'До чуда осталось'; tick(); };
+
+// Салют
+const fw = $('fw'), f = fw.getContext('2d');
+let sparks = [];
+function boom(x = rnd(.1, .9) * fw.width, y = rnd(.05, .6) * fw.height) {
+  const h = rnd(240, 340);
+  for (let i = 0; i < 110; i++) {
+    const a = rnd(0, 7), v = rnd(1, 6);
+    sparks.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 80, h});
+  }
+}
+function resize() { fw.width = innerWidth; fw.height = innerHeight; }
+onresize = resize; resize();
+
+function loop(t) {
+  draw(t);
+  f.clearRect(0, 0, fw.width, fw.height);
+  sparks = sparks.filter(p => --p.life > 0);
+  sparks.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.vy += .05;
+    f.fillStyle = `hsl(${p.h} 100% 75% / ${p.life / 80})`;
+    f.fillRect(p.x, p.y, 3, 3);
+  });
+  requestAnimationFrame(loop);
+}
+// Фейерверки всё время и по касанию неба
+setInterval(() => { if (!document.hidden) boom(); }, 1200);
+document.addEventListener('click', e => {
+  if (!e.target.closest('button, input, #globe'))
+    boom(e.clientX, e.clientY);
+});
+boom(); boom(); boom();
+tick(); setInterval(tick, 250); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
